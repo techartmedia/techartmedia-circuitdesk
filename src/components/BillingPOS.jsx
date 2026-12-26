@@ -3,7 +3,7 @@ import { Search, Plus, Minus, Trash2, ShoppingCart, UserPlus, CheckCircle2 } fro
 import { api, formatMoney } from '../api';
 import InvoiceModal from './InvoiceModal';
 
-export default function BillingPOS({ settings }) {
+export default function BillingPOS({ settings, queuedCart, onClearQueue }) {
   const [components, setComponents] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState('');
@@ -41,6 +41,37 @@ export default function BillingPOS({ settings }) {
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (!queuedCart || !queuedCart.items?.length) return;
+    setCart((prev) => {
+      const next = [...prev];
+      for (const q of queuedCart.items) {
+        const comp = q.component;
+        if (!comp || comp.stock_qty <= 0) continue;
+        const addQty = Math.min(q.qty || 1, comp.stock_qty);
+        const idx = next.findIndex((i) => i.component_id === comp.id);
+        if (idx >= 0) {
+          next[idx] = { ...next[idx], qty: Math.min(comp.stock_qty, next[idx].qty + addQty) };
+        } else {
+          next.push({
+            component_id: comp.id,
+            sku: comp.sku,
+            mpn: comp.mpn,
+            name: comp.name,
+            unit: comp.unit,
+            max_stock: comp.stock_qty,
+            qty: addQty,
+            unit_price: comp.sell_price,
+            tax_rate: comp.tax_rate
+          });
+        }
+      }
+      return next;
+    });
+    if (queuedCart.note) setNotes(queuedCart.note);
+    onClearQueue?.();
+  }, [queuedCart]);
 
   const categories = useMemo(() => {
     const set = new Set(components.map((c) => c.category));

@@ -7,7 +7,7 @@ function unwrap({ data, error }) {
 
 export const api = {
   async getDashboard() {
-    const [comps, invs, moves] = await Promise.all([
+    const [comps, invs, moves, pays] = await Promise.all([
       unwrap(await supabase.from('components').select('*')),
       unwrap(await supabase.from('invoices').select('*').order('id', { ascending: false })),
       unwrap(
@@ -16,20 +16,39 @@ export const api = {
           .select('*, components(sku, name)')
           .order('id', { ascending: false })
           .limit(8)
-      )
+      ),
+      unwrap(await supabase.from('payments').select('amount, method'))
     ]);
 
+    const categoryMap = new Map();
     const inventory = comps.reduce(
       (acc, c) => {
+        const qty = Number(c.stock_qty) || 0;
+        const costVal = qty * (Number(c.cost_price) || 0);
+        const retailVal = qty * (Number(c.sell_price) || 0);
         acc.total_skus += 1;
-        acc.total_units += Number(c.stock_qty) || 0;
-        acc.stock_cost_value += (Number(c.stock_qty) || 0) * (Number(c.cost_price) || 0);
-        acc.stock_retail_value += (Number(c.stock_qty) || 0) * (Number(c.sell_price) || 0);
+        acc.total_units += qty;
+        acc.stock_cost_value += costVal;
+        acc.stock_retail_value += retailVal;
         if (c.stock_qty <= c.min_stock) acc.low_stock_count += 1;
+        categoryMap.set(c.category, (categoryMap.get(c.category) || 0) + costVal);
         return acc;
       },
       { total_skus: 0, total_units: 0, stock_cost_value: 0, stock_retail_value: 0, low_stock_count: 0 }
     );
+
+    const categoryBreakdown = Array.from(categoryMap.entries())
+      .map(([category, value]) => ({ category, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 6);
+
+    const paymentMap = new Map();
+    for (const p of pays) {
+      paymentMap.set(p.method, (paymentMap.get(p.method) || 0) + (Number(p.amount) || 0));
+    }
+    const paymentBreakdown = Array.from(paymentMap.entries())
+      .map(([method, amount]) => ({ method, amount }))
+      .sort((a, b) => b.amount - a.amount);
 
     const sales = invs.reduce(
       (acc, i) => {
@@ -58,7 +77,9 @@ export const api = {
       sales,
       lowStockItems,
       recentInvoices: invs.slice(0, 6),
-      recentMovements
+      recentMovements,
+      categoryBreakdown,
+      paymentBreakdown
     };
   },
 
@@ -357,6 +378,29 @@ export const api = {
       invoice_no: p.invoices?.invoice_no || '',
       customer_name: p.invoices?.customer_name || ''
     }));
+  },
+
+  async getBomKits() {
+    return unwrap(await supabase.from('bom_kits').select('*').order('id', { ascending: false }));
+  },
+
+  async createBomKit(body) {
+    return unwrap(
+      await supabase
+        .from('bom_kits')
+        .insert({
+          name: body.name.trim(),
+          description: (body.description || '').trim(),
+          items: body.items || []
+        })
+        .select()
+        .single()
+    );
+  },
+
+  async deleteBomKit(id) {
+    unwrap(await supabase.from('bom_kits').delete().eq('id', id));
+    return { deleted: true };
   }
 };
 

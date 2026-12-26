@@ -27,7 +27,9 @@ export default function Dashboard({ settings, onNavigate }) {
     return <div className="p-8 text-slate-500 text-sm">Loading dashboard metrics...</div>;
   }
 
-  const { inventory, sales, lowStockItems, recentInvoices, recentMovements } = data;
+  const { inventory, sales, lowStockItems, recentInvoices, recentMovements, categoryBreakdown = [], paymentBreakdown = [] } = data;
+  const maxCatVal = Math.max(1, ...categoryBreakdown.map((c) => c.value));
+  const potentialProfit = Math.max(0, inventory.stock_retail_value - inventory.stock_cost_value);
 
   return (
     <div className="space-y-6">
@@ -61,7 +63,7 @@ export default function Dashboard({ settings, onNavigate }) {
           </div>
           <div className="text-2xl font-bold text-slate-900 mt-2">{formatMoney(inventory.stock_cost_value, cur)}</div>
           <div className="text-xs text-slate-500 mt-1">
-            {inventory.total_skus} SKUs • {inventory.total_units.toLocaleString()} total units
+            Retail: {formatMoney(inventory.stock_retail_value, cur)} • Est. Margin: <span className="text-emerald-600 font-semibold">+{formatMoney(potentialProfit, cur)}</span>
           </div>
         </div>
 
@@ -166,6 +168,55 @@ export default function Dashboard({ settings, onNavigate }) {
                       {inv.status}
                     </span>
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Analytics Row: Category Stock Value & Payment Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-slate-900 text-sm">Inventory Value by Category</h2>
+            <button onClick={() => onNavigate('bins')} className="text-xs font-medium text-blue-600 hover:underline cursor-pointer">
+              Open Rack Map →
+            </button>
+          </div>
+          <div className="space-y-2.5">
+            {categoryBreakdown.map((cat) => (
+              <div key={cat.category} className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="font-medium text-slate-700">{cat.category}</span>
+                  <span className="font-semibold text-slate-900">{formatMoney(cat.value, cur)}</span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-blue-600 rounded-full"
+                    style={{ width: `${Math.max(4, Math.round((cat.value / maxCatVal) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-slate-900 text-sm">Payment Methods Collected</h2>
+            <button onClick={() => onNavigate('bom')} className="text-xs font-medium text-blue-600 hover:underline cursor-pointer">
+              BOM Estimator →
+            </button>
+          </div>
+          {paymentBreakdown.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-400">Payments will appear here once invoices are collected.</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              {paymentBreakdown.map((p) => (
+                <div key={p.method} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs text-slate-500 font-medium">{p.method}</div>
+                  <div className="text-lg font-bold text-emerald-600 mt-0.5">{formatMoney(p.amount, cur)}</div>
                 </div>
               ))}
             </div>
