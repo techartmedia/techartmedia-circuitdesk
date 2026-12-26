@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  LayoutDashboard, ShoppingCart, Cpu, Receipt, Users, BookOpen, Settings, Layers, Grid3X3, Search, Command
+  LayoutDashboard, ShoppingCart, Cpu, Receipt, Users, BookOpen, Settings, Layers, Grid3X3, Search, Command, ClipboardList
 } from 'lucide-react';
 import { api } from './api';
 import Dashboard from './components/Dashboard';
@@ -12,11 +12,13 @@ import LedgerView from './components/LedgerView';
 import SettingsView from './components/SettingsView';
 import BomEstimator from './components/BomEstimator';
 import RackBinMap from './components/RackBinMap';
+import OrdersManager from './components/OrdersManager';
 import CommandPalette from './components/CommandPalette';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'billing', label: 'Billing / POS', icon: ShoppingCart },
+  { id: 'orders', label: 'Orders & POs', icon: ClipboardList },
   { id: 'bom', label: 'BOM & Kit Estimator', icon: Layers },
   { id: 'bins', label: 'Rack & Bin Map', icon: Grid3X3 },
   { id: 'inventory', label: 'Inventory & Stock', icon: Cpu },
@@ -139,6 +141,7 @@ export default function App() {
             />
           )}
           {page === 'bom' && <BomEstimator settings={settings} onSendToBilling={handleSendToBilling} />}
+          {page === 'orders' && <OrdersManager settings={settings} />}
           {page === 'bins' && (
             <RackBinMap settings={settings} onQuickBill={handleSendToBilling} onNavigate={setPage} />
           )}

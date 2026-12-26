@@ -4,6 +4,7 @@ import { api, formatMoney } from '../api';
 
 const QUICK_PAGES = [
   { id: 'billing', label: 'New Bill / Counter POS', hint: 'Create customer invoice', icon: ShoppingCart },
+  { id: 'orders', label: 'Orders & Purchase Orders', hint: 'Place supplier POs & track customer orders', icon: Receipt },
   { id: 'bom', label: 'BOM & Kit Estimator', hint: 'Check project stock & build kits', icon: Layers },
   { id: 'bins', label: 'Rack & Bin Map', hint: 'Visual warehouse shelf finder', icon: Grid3X3 },
   { id: 'inventory', label: 'Inventory & Stock', hint: 'Add parts & stock-in', icon: Cpu },

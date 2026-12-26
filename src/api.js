@@ -401,6 +401,45 @@ export const api = {
   async deleteBomKit(id) {
     unwrap(await supabase.from('bom_kits').delete().eq('id', id));
     return { deleted: true };
+  },
+
+  async getPurchaseOrders() {
+    return unwrap(await supabase.from('purchase_orders').select('*').order('id', { ascending: false }));
+  },
+
+  async createPurchaseOrder(body) {
+    const existing = unwrap(await supabase.from('purchase_orders').select('id'));
+    const year = new Date().getFullYear();
+    const poNo = `PO-${year}-${String(existing.length + 1).padStart(4, '0')}`;
+    const totalCost = (body.items || []).reduce(
+      (sum, it) => sum + (Number(it.qty) || 0) * (Number(it.unit_cost) || 0),
+      0
+    );
+    return unwrap(
+      await supabase
+        .from('purchase_orders')
+        .insert({
+          po_no: poNo,
+          supplier_name: body.supplier_name.trim(),
+          supplier_phone: (body.supplier_phone || '').trim(),
+          items: body.items || [],
+          total_cost: +totalCost.toFixed(2),
+          status: 'ORDERED',
+          notes: (body.notes || '').trim()
+        })
+        .select()
+        .single()
+    );
+  },
+
+  async receivePurchaseOrder(id) {
+    return unwrap(await supabase.rpc('receive_purchase_order', { p_po_id: Number(id) }));
+  },
+
+  async updateInvoiceOrderStatus(id, order_status) {
+    return unwrap(
+      await supabase.from('invoices').update({ order_status }).eq('id', id).select().single()
+    );
   }
 };
 
